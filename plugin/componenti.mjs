@@ -2,7 +2,7 @@
 // Versioni e impronte sono fisse: un file diverso da quello provato viene rifiutato.
 import { createHash } from 'node:crypto'; import { createWriteStream, createReadStream, existsSync, mkdirSync, rmSync, renameSync, writeFileSync, readFileSync, readdirSync, cpSync, copyFileSync } from 'node:fs';
 import { createGunzip } from 'node:zlib'; import { Readable, Transform } from 'node:stream'; import { pipeline } from 'node:stream/promises'; import path from 'node:path';
-const V = '1.31.1', NPM = 'https://registry.npmjs.org', HF = 'https://raw.githubusercontent.com/GiuseppeSiragusa/photocraft-ritocco-pelle-ai/modelli/';
+const V = '1.31.1', NPM = 'https://registry.npmjs.org', HF = 'https://raw.githubusercontent.com/GiuseppeSiragusa/photocraft-ritocco-pelle-ai/573a1e1eebc34869a60497186faf2d82b4c3b166/';
 const MOTORE = [['onnxruntime-common', 'sha512', 'F+nnYNiQtmNJ95V6R/isBJqiVpdANCrsMEg1OaF+Bkbl3GAtzWLR7Ng17Ld0QtYtYJyotOHPJzOQn1Y6PLZjpg=='], ['onnxruntime-node', 'sha512', 'ijnSghbDHVWaQ2nDPmVccPlCHI8kH1Mx1aJ4a/qzRP16bBcVs4E3EqZQKZCkhWnbqN1tuQWxagimFtDpbPYYQw==']];
 const MODELLO = [['pelle.onnx', 'sha256', 'd54321c131051a2fca2132d07943266514ef9921c6591efc11c7cc58cffca6b9'], ['correggi.onnx', 'sha256', '50130b7799e70c777d4300ffdee106c83ad5b1671bbc8104f4c488aaec199086'], ['trova.onnx', 'sha256', '6da71ab69196400b95b0035f7afbf0917c617b4cac77ef884fb716d06c5e66a7'], ['uniforma.onnx', 'sha256', 'd9818430ee40596196cbdae9aa78841402f3e1af40a8acd724eec454e7776897'], ['volti.onnx', 'sha256', '8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4']];
 export const disponibile = () => ['win32 x64', 'win32 arm64', 'darwin arm64', 'linux x64', 'linux arm64'].includes(`${process.platform} ${process.arch}`);
