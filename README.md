@@ -51,6 +51,18 @@ Ripetere il filtro sullo stesso livello con altri valori è veloce. Se dipingi s
 
 **Se il livello non arriva**, PhotoCraft è stato aperto dalla sua icona normale: lì c'è solo la versione rapida.
 
+## Da qualsiasi icona (Windows, facoltativo)
+
+Per avere i filtri completi comunque apri PhotoCraft, anche con un doppio clic su una foto, esegui una volta in PowerShell:
+
+```powershell
+node "$HOME\PhotoCraft Plugins\ritocco-pelle-ai\integrazione\sempre.mjs"
+```
+
+Se Windows non trova `node`, al suo posto scrivi `& "$HOME\PhotoCraft Plugins\node\node.exe"`. Poi chiudi e riapri PhotoCraft.
+
+Vale per tutti i plug-in di questa serie. Aggiunge un piccolo assistente all'avvio di Windows e quattro variabili d'ambiente `PHOTOCRAFT_...`, con cui PhotoCraft apre un collegamento raggiungibile solo dal tuo PC (`127.0.0.1`) e protetto da una chiave. Attenzione: un programma che gira con il tuo account potrebbe leggere la chiave e comandare PhotoCraft. Per tornare indietro ripeti il comando aggiungendo `--togli`.
+
 ## Limiti
 
 - Lavora su viso e collo, fino a 20 volti per foto. Il viso deve essere largo almeno 100 pixel circa; braccia e corpo non vengono ritoccati.

@@ -9,6 +9,7 @@ export const effettivi = c => Object.fromEntries(CURSORI.map(([k, p]) => { const
 export const cursori = (stile, v) => Object.fromEntries(CURSORI.map(([k, p]) => [k, v[k] === p.default && (STILI[stile]?.[k] ?? p.default) !== p.default ? v[k] + (v[k] < p.max ? 1 : -1) : v[k] ?? p.default]));
 
 export function creaModulo({ pc, scambio, log, avviso }) {
+  const collegamento = pc;
   const file = n => path.join(scambio, n), ispeziona = () => pc.cmd('document.inspect').catch(e => { if (/no document|no open/i.test(e.message)) return null; throw e; });
   const chi = t => `${t.path ?? ''}|${t.name}|${t.width}x${t.height}`;
   let finestra = null, attesa = null, lavoro = null, figlio = null, motore = process.env.AI_MOTORE || '', trovati = null, ultimo = null; // con una finestra aperta PhotoCraft non risponde sul documento: si usa l'ultima lettura
@@ -35,7 +36,7 @@ export function creaModulo({ pc, scambio, log, avviso }) {
     if (errore) { avviso('Il calcolo AI non è riuscito: resta la versione rapida, sul suo livello. ' + errore); return; }
     if (!trovati?.[0]) { avviso('Nessun volto trovato: resta solo la versione rapida, sul suo livello: se non ti serve, eliminalo.'); return; }
     // Si torna alla foto giusta solo quando è quella attiva e nessuna finestra è aperta.
-    for (;;) { try { if (!(await pc.chiama('ui.inspect')).dialogs?.length) { const a = await ispeziona(); if (a && chi(a) === prima.chi) break; } } catch {} await dorme(700); } // anche se il collegamento è caduto: si rifà da solo
+    for (;;) { if (collegamento.finito?.()) return; try { if (!(await pc.chiama('ui.inspect')).dialogs?.length) { const a = await ispeziona(); if (a && chi(a) === prima.chi) break; } } catch {} await dorme(700); } // anche se il collegamento è caduto: si rifà da solo
     if (!await sostituisci(pc, id, 'pelle-esce.tif', LIVELLO)) { log('Il livello rapido non c\'è più: risultato scartato.'); return; }
     log(`${t.name}: livello "${LIVELLO}" pronto in ${Math.round((Date.now() - inizio) / 1000)} s (${motore}); volti ${trovati[0]}, difetti ${trovati[1]}, nei ${trovati[2]}`);
   }

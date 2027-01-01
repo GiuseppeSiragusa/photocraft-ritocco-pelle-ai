@@ -35,17 +35,23 @@ function icona() {
   if (SO === 'darwin') {
     const c = path.join(appMac, 'Contents'), ris = path.join(path.dirname(path.dirname(pc.app[0])), 'Resources'); mkdirSync(path.join(c, 'MacOS'), { recursive: true }); mkdirSync(path.join(c, 'Resources'), { recursive: true });
     const ico = existsSync(ris) && readdirSync(ris).find(n => n.endsWith('.icns')); if (ico) copyFileSync(path.join(ris, ico), path.join(c, 'Resources', 'icona.icns'));
-    writeFileSync(path.join(c, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>${NOME}</string><key>CFBundleIdentifier</key><string>it.ritoccopelle.avvio</string><key>CFBundleExecutable</key><string>avvia</string><key>CFBundleIconFile</key><string>icona</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.1.0</string><key>LSUIElement</key><true/></dict></plist>\n`);
+    writeFileSync(path.join(c, 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0"><dict><key>CFBundleName</key><string>${NOME}</string><key>CFBundleIdentifier</key><string>it.ritoccopelle.avvio</string><key>CFBundleExecutable</key><string>avvia</string><key>CFBundleIconFile</key><string>icona</string><key>CFBundlePackageType</key><string>APPL</string><key>CFBundleShortVersionString</key><string>1.2.0</string><key>LSUIElement</key><true/></dict></plist>\n`);
     const f = path.join(c, 'MacOS', 'avvia'); writeFileSync(f, `#!/bin/sh\nexec ${sh(nodo)} ${sh(avvia)} "$@"\n`); chmodSync(f, 0o755); return appMac;
   }
   const q = t => `"${t.replace(/(["`$\\])/g, '\\\\$1').replaceAll('%', '%%')}"`; mkdirSync(path.dirname(voceLinux), { recursive: true });
   writeFileSync(voceLinux, `[Desktop Entry]\nType=Application\nName=${NOME}\nComment=PhotoCraft con il ritocco pelle AI\nExec=${q(nodo)} ${q(avvia)} %F\nIcon=ai.storyteller.photocraft\nTerminal=false\nCategories=Graphics;Photography;\n`); return voceLinux;
 }
 
+// --- filtri da qualsiasi icona (integrazione/sempre.mjs): solo se l'hai attivato tu, qui si aggiorna
+const sempre = () => SO === 'win32' && existsSync(path.join(nostra, 'collegamento', 'collegamento.json')), aggancia = (dove, ...opz) => { try { execFileSync(nodo, [path.join(dove, 'integrazione', 'sempre.mjs'), ...opz], { stdio: 'inherit' }); } catch { console.log('Assistente automatico non aggiornato: ripeti con sempre.mjs.'); } };
+
 if (via) {
   if (cfg && existsSync(nostra) && leggi(voce('additionalPluginsFolder')) === nostra && !readdirSync(nostra).some(n => n.endsWith('.wasm') && n !== WASM)) await scrivi({ additionalPluginsFolder: '""', useAdditionalPluginsFolder: 'false' });
   if (SO === 'win32') ps(LNK + 'foreach ($l in $tutti) { if (Test-Path $l) { Remove-Item $l } }'); else rmSync(SO === 'darwin' ? appMac : voceLinux, { recursive: true, force: true });
+  const altro = sempre() && readdirSync(nostra).map(n => path.join(nostra, n)).find(x => x !== ass && existsSync(path.join(x, 'installazione.json')) && existsSync(path.join(x, 'integrazione', 'sempre.mjs')));
+  if (sempre() && !altro && existsSync(path.join(ass, 'integrazione', 'sempre.mjs'))) aggancia(ass, '--togli');
   for (const n of [WASM, 'ritocco-pelle-ai']) rmSync(path.join(nostra, n), { recursive: true, force: true });
+  if (altro) aggancia(altro); // l'assistente automatico passa a un altro plug-in
   console.log('Rimosso, insieme a motore e modelli AI.'); process.exit(0);
 }
 mkdirSync(ass, { recursive: true }); copyFileSync(path.join(base, 'plugin', WASM), path.join(nostra, WASM));
@@ -58,3 +64,4 @@ else if (attuale !== nostra || !attiva) await scrivi({ additionalPluginsFolder: 
 if (disponibile()) await installaComponenti(ass).catch(e => esci('non riesco a scaricare i componenti AI. Controlla la connessione e ripeti l\'installazione. ' + e.message));
 else console.log('ATTENZIONE: il motore AI non esiste per questo computer (per esempio Mac con processore Intel). Resta disponibile la versione rapida.');
 console.log(`PhotoCraft: ${pc.app.join(' ')}\nFile: ${nostra}\nIcona: ${icona()}\n\nFATTO. Chiudi PhotoCraft se è aperto e riaprilo da "${NOME}".`);
+if (sempre() || process.argv.includes('--sempre')) aggancia(ass);
