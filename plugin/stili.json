@@ -1,0 +1,6 @@
+{
+  "naturale": {"uniforma": 45, "difetti": 90, "rossori": 30, "pori": 100},
+  "ritratto": {"uniforma": 70, "difetti": 100, "rossori": 45, "pori": 90},
+  "beauty": {"uniforma": 100, "difetti": 100, "rossori": 60, "pori": 70},
+  "difetti": {"uniforma": 0, "difetti": 100, "rossori": 0, "pori": 100}
+}

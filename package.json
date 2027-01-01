@@ -1,0 +1,16 @@
+{
+  "name": "photocraft-ritocco-pelle-ai",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Plug-in per PhotoCraft: ritocco della pelle con rete neurale, sul proprio computer",
+  "type": "module",
+  "license": "MIT",
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "build": "node plugin/build.mjs",
+    "test": "node test/test.mjs",
+    "test:photocraft": "node test/integrazione.mjs",
+    "componenti": "node plugin/componenti.mjs .",
+    "installa": "node plugin/installa.mjs"
+  }
+}

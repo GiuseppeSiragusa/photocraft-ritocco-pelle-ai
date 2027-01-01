@@ -1,0 +1,55 @@
+{
+  "id": "it.ritoccopelle.filtro",
+  "name": "Ritocco pelle AI…",
+  "version": "1.0.0",
+  "kind": "filter",
+  "author": "Ritocco pelle AI",
+  "description": "Uniforma la pelle e toglie i difetti conservando i pori. Qui vedi un'anteprima rapida; dopo OK, se PhotoCraft è aperto dall'icona PhotoCraft Ritocco, la rete neurale crea un livello nuovo con il ritocco vero e l'originale resta intatto.",
+  "params": {
+    "consiglio": {
+      "type": "choice",
+      "options": [
+        "manuale",
+        "naturale",
+        "ritratto",
+        "beauty",
+        "difetti"
+      ],
+      "default": "naturale"
+    },
+    "uniforma": {
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "default": 45
+    },
+    "difetti": {
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "default": 90
+    },
+    "rossori": {
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "default": 30
+    },
+    "pori": {
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "default": 100
+    },
+    "nei": {
+      "type": "choice",
+      "options": [
+        "conserva",
+        "togli"
+      ],
+      "default": "conserva"
+    }
+  },
+  "overlap": 10,
+  "area": "content"
+}

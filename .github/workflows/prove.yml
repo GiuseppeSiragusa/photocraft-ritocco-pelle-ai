@@ -1,0 +1,103 @@
+name: Prove
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  prove:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, file: windows-x64.msi }
+          - { os: macos-latest, file: macos-aarch64.dmg }
+          - { os: ubuntu-latest, file: linux-x86_64.deb }
+          - { os: ubuntu-latest, file: linux-x86_64.AppImage }
+    name: ${{ matrix.file }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      PC_VERSIONE: 0.25.0
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Il plug-in incluso corrisponde al sorgente
+        run: npm run build && git diff --exit-code && npm test
+      - name: Scarica PhotoCraft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          f=photocraft-$PC_VERSIONE-${{ matrix.file }}
+          mkdir "$RUNNER_TEMP/pc" && cd "$RUNNER_TEMP/pc"
+          gh release download "v$PC_VERSIONE" -R storytold/photocraft -p "$f" -p SHA256SUMS.txt
+          grep -E "[ *]$f\$" SHA256SUMS.txt | (sha256sum -c - 2>/dev/null || shasum -a 256 -c -)
+          mv "$f" "photocraft.${f##*.}"
+      - name: Installa PhotoCraft (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $p = Start-Process msiexec -ArgumentList '/i', "$env:RUNNER_TEMP\pc\photocraft.msi", '/qn', '/norestart' -Wait -PassThru
+          if ($p.ExitCode) { throw "msiexec $($p.ExitCode)" }
+      - name: Installa PhotoCraft (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach "$RUNNER_TEMP/pc/photocraft.dmg" -nobrowse -mountpoint "$RUNNER_TEMP/dmg"
+          cp -R "$RUNNER_TEMP/dmg/PhotoCraft.app" /Applications/
+      - name: Installa PhotoCraft (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq xvfb mesa-vulkan-drivers libgl1-mesa-dri libfuse2t64 libxkbcommon-x11-0 libxcursor1 libxi6 libxrandr2 libgtk-3-0t64 desktop-file-utils
+          if [ -f "$RUNNER_TEMP/pc/photocraft.deb" ]; then sudo apt-get install -yq "$RUNNER_TEMP/pc/photocraft.deb"
+          else mkdir -p ~/Applications && mv "$RUNNER_TEMP/pc/photocraft.AppImage" ~/Applications/ && chmod +x ~/Applications/photocraft.AppImage; fi
+      - name: Installa Ritocco pelle AI (Windows PowerShell 5.1, Node.js scaricato)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          PELLE_NODE_PROPRIO: 1
+        run: |
+          Start-Transcript "$env:RUNNER_TEMP\registro" | Out-Null
+          try { ./install.ps1 } catch { Write-Host ($_ | Out-String) $_.ScriptStackTrace; Stop-Transcript | Out-Null; cmd /c "node plugin\installa.mjs > %RUNNER_TEMP%\registro 2>&1"; exit 1 }
+          Stop-Transcript | Out-Null
+      - name: Installa Ritocco pelle AI (Node.js scaricato)
+        if: runner.os != 'Windows'
+        env:
+          PELLE_NODE_PROPRIO: 1
+        run: sh ./install.sh
+      - name: Controlla icona e preferenze
+        run: |
+          case "$RUNNER_OS" in
+            Windows) a="$USERPROFILE/PhotoCraft Plugins"; c="$APPDATA/Photocraft"; test -f "$(powershell -NoProfile -Command "[Environment]::GetFolderPath('Desktop')")/PhotoCraft Ritocco.lnk" ;;
+            macOS) a="$HOME/Library/Application Support/BN Intelligente"; c="$HOME/Library/Application Support/Photocraft"; plutil -lint "$HOME/Applications/PhotoCraft Ritocco.app/Contents/Info.plist"; sh -n "$HOME/Applications/PhotoCraft Ritocco.app/Contents/MacOS/avvia" ;;
+            Linux) a="$HOME/.local/share/bn-intelligente"; c="$HOME/.config/photocraft"; desktop-file-validate ~/.local/share/applications/photocraft-ritocco.desktop ;;
+          esac
+          cat "$c/config.toml"; grep -q 'useAdditionalPluginsFolder = true' "$c/config.toml"; ls "$a" "$a/node"
+          echo "ASS=$a/ritocco-pelle-ai" >> "$GITHUB_ENV"
+      - name: Prove con PhotoCraft
+        run: |
+          x=; [ "$RUNNER_OS" != Linux ] || x="xvfb-run -a -s '-screen 0 1600x1000x24'"
+          eval "$x node test/integrazione.mjs \"\$ASS\"" 2>&1 | tee "$RUNNER_TEMP/registro"
+      - name: Disinstalla (Windows)
+        if: runner.os == 'Windows'
+        shell: powershell
+        env:
+          PELLE_DISINSTALLA: 1
+        run: ./install.ps1
+      - name: Disinstalla
+        if: runner.os != 'Windows'
+        run: sh ./install.sh --disinstalla
+      - name: Non resta nulla
+        run: test ! -e "$ASS"
+      - name: Motivo dell'errore
+        if: failure()
+        run: |
+          [ -f "$RUNNER_TEMP/registro" ] || exit 0
+          echo "::error title=Registro::$(grep -v 'app catalog' "$RUNNER_TEMP/registro" | cut -c1-300 | tail -n 30 | tr -d '\r' | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
