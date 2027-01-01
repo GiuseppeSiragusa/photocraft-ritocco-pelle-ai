@@ -1,6 +1,5 @@
-// Modulo "Ritocco pelle AI": imposta i cursori e, dopo OK, sostituisce l'anteprima con un livello calcolato dalla rete neurale.
-import { spawn } from 'node:child_process'; import { promises as fs, readFileSync } from 'node:fs'; import path from 'node:path';
-
+// Modulo "Ritocco pelle AI": imposta i cursori e, dopo OK, mette il risultato della rete neurale su un livello nuovo con maschera.
+import { spawn } from 'node:child_process'; import { promises as fs, readFileSync } from 'node:fs'; import path from 'node:path'; import { insiste, spostaSuLivello, esporta, sostituisci } from './integrazione/livelli.mjs'; export { insiste };
 const qui = import.meta.dirname, dati = n => JSON.parse(readFileSync(path.join(qui, 'plugin', n), 'utf8')), STILI = dati('stili.json'), MANIFEST = dati('manifest.json'), ID = MANIFEST.id, NOME = MANIFEST.name;
 const CURSORI = Object.entries(MANIFEST.params).filter(([, p]) => p.type === 'number'), LIVELLO = 'Ritocco pelle AI';
 const COMPONENTI = process.env.PELLE_COMPONENTI || qui, dorme = ms => new Promise(r => setTimeout(r, ms));
@@ -8,9 +7,6 @@ const COMPONENTI = process.env.PELLE_COMPONENTI || qui, dorme = ms => new Promis
 export const effettivi = c => Object.fromEntries(CURSORI.map(([k, p]) => { const v = c[k] ?? p.default; return [k, v === p.default ? STILI[c.consiglio]?.[k] ?? v : v]; }));
 /** Il contrario: cursori da mostrare perché valgano v. Se il valore coincide con quello iniziale ma il profilo ne ha un altro, lo sposta di uno. */
 export const cursori = (stile, v) => Object.fromEntries(CURSORI.map(([k, p]) => [k, v[k] === p.default && (STILI[stile]?.[k] ?? p.default) !== p.default ? v[k] + (v[k] < p.max ? 1 : -1) : v[k] ?? p.default]));
-
-/** Ripete le richieste che PhotoCraft dichiara di non avere eseguito: finestra ridotta a icona o finestra di dialogo aperta. */
-export const insiste = (pc, pausa = 700) => { const chiama = async (...a) => { for (;;) try { return await pc.chiama(...a); } catch (e) { if (!/timeout: not run|modal dialog/i.test(e.message)) throw e; await dorme(pausa); } }; return { chiama, cmd: (command, params = {}) => chiama('engine.execute', { command, params }) }; };
 
 export function creaModulo({ pc, scambio, log, avviso }) {
   const file = n => path.join(scambio, n), ispeziona = () => pc.cmd('document.inspect').catch(e => { if (/no document|no open/i.test(e.message)) return null; throw e; });
@@ -30,23 +26,17 @@ export function creaModulo({ pc, scambio, log, avviso }) {
   async function calcolaCon(pc, campi, prima) {
     const ispeziona = () => pc.cmd('document.inspect').catch(e => { if (/no document|no open/i.test(e.message)) return null; throw e; });
     const t = await ispeziona(), v = { ...effettivi(campi), nei: campi.nei === 'togli' ? 'togli' : 'conserva' }, inizio = Date.now(); if (!t || chi(t) !== prima.chi) return;
-    if (!/^(rgb|gr[ae]y)/i.test(t.mode) || ![8, 16].includes(t.depth)) { avviso('Il ritocco pelle AI lavora su foto RGB o in scala di grigio a 8 o 16 bit: qui resta la versione rapida.'); return; }
-    // La foto senza l'anteprima: si annulla, si copia e si ripristina subito.
-    await pc.cmd('history.undo'); try { await pc.chiama('app.save', { path: 'pelle-entra.tif', documentSave: false, tiffCompression: 'none', tiffLayers: false }); } finally { await pc.cmd('history.redo'); }
-    const dopo = (await ispeziona()).revision; log(`${t.name}: ritocco AI su ${t.width}x${t.height}, ${JSON.stringify(v)}`);
+    // L'anteprima rapida lascia il livello scelto e va su uno nuovo con maschera: lì arriverà il risultato, e il livello scelto non cambia.
+    const { id, base } = await spostaSuLivello(pc, LIVELLO + ' (rapido)');
+    if (!/^(rgb|gr[ae]y)/i.test(t.mode) || ![8, 16].includes(t.depth)) { avviso('Il ritocco pelle AI lavora su foto RGB o in scala di grigio a 8 o 16 bit: qui resta la versione rapida, sul suo livello.'); return; }
+    await esporta(pc, base, 'pelle-entra.tif'); log(`${t.name}: ritocco AI su ${t.width}x${t.height}, ${JSON.stringify(v)}`);
     let errore, decina = 0; for (const tipo of motore ? [motore] : ['webgpu', 'cpu']) {
       errore = await esegui(tipo, v, q => { if (q >= decina + 10) { decina = q - q % 10; log(`  ${decina}%`); } }); if (!errore) { motore = tipo; break; } log(`Motore ${tipo}: ${errore}`); decina = 0; }
-    if (errore) { avviso('Il calcolo AI non è riuscito: resta la versione rapida. ' + errore); return; }
-    if (!trovati?.[0]) { avviso('Nessun volto trovato: resta solo la versione rapida, che puoi annullare con Ctrl+Z.'); return; }
+    if (errore) { avviso('Il calcolo AI non è riuscito: resta la versione rapida, sul suo livello. ' + errore); return; }
+    if (!trovati?.[0]) { avviso('Nessun volto trovato: resta solo la versione rapida, sul suo livello: se non ti serve, eliminalo.'); return; }
     // Si torna alla foto giusta solo quando è quella attiva e nessuna finestra è aperta.
     for (;;) { try { if (!(await pc.chiama('ui.inspect')).dialogs?.length) { const a = await ispeziona(); if (a && chi(a) === prima.chi) break; } } catch {} await dorme(700); } // anche se il collegamento è caduto: si rifà da solo
-    const ora = await ispeziona(); if (ora.revision === dopo && ora.history.at(-1) === NOME) await pc.cmd('history.undo'); // se hai già fatto altro, non tocca il tuo lavoro
-    const { document: qua } = await pc.cmd('document.activate', { offset: 0 });
-    await pc.chiama('app.open', { path: 'pelle-esce.tif' }); const { document: la } = await pc.cmd('document.activate', { offset: 0 });
-    try { await pc.cmd('layer.copyToDocument', { document: qua, name: LIVELLO }); } finally { await pc.cmd('file.close', { document: la, save: 'discard' }).catch(() => {}); }
-    await pc.cmd('document.activate', { document: qua }); const fine = await ispeziona(), nuovo = fine.layers.find(l => l.name.startsWith(LIVELLO));
-    if (nuovo && fine.layers[0].id !== nuovo.id) await pc.cmd('layer.arrange.bringToFront', { layer: nuovo.id });
-    if (fine.hasSelection) await pc.cmd('layer.layerMask.revealSelection', { layer: nuovo?.id });
+    if (!await sostituisci(pc, id, 'pelle-esce.tif', LIVELLO)) { log('Il livello rapido non c\'è più: risultato scartato.'); return; }
     log(`${t.name}: livello "${LIVELLO}" pronto in ${Math.round((Date.now() - inizio) / 1000)} s (${motore}); volti ${trovati[0]}, difetti ${trovati[1]}, nei ${trovati[2]}`);
   }
 

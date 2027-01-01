@@ -26,7 +26,7 @@ Per aggiornare ripeti la stessa riga. Su Windows puoi anche scaricare lo ZIP (*C
 2. Apri il ritratto.
 3. Menu **Filtro**, tra i plug-in: **Ritocco pelle AI…**
 4. Scegli un profilo o trascina i cursori, poi premi OK.
-5. Vedi subito una versione rapida, che ammorbidisce soltanto. Dopo qualche secondo, al suo posto compare il livello **Ritocco pelle AI** con il ritocco vero; la foto originale resta intatta sotto.
+5. Vedi subito una versione rapida, che ammorbidisce soltanto. Dopo qualche secondo, al suo posto compare il livello **Ritocco pelle AI** con il ritocco vero e la sua maschera; il livello di partenza resta intatto sotto.
 
 Profili: **naturale**, **ritratto**, **beauty** (il più marcato) e **difetti** (toglie solo brufoli e macchie).
 
@@ -38,7 +38,16 @@ Profili: **naturale**, **ritratto**, **beauty** (il più marcato) e **difetti** 
 | pori | 100 = trama originale; più basso = pelle più liscia |
 | nei | conserva (iniziale) oppure togli |
 
-Per dosare l'effetto cambia l'opacità del livello; per riavere un dettaglio, cancella quel punto dal livello. Ripetere il filtro sulla stessa foto con altri valori è veloce.
+### Miscelare con la maschera
+
+Il filtro non tocca il livello scelto: crea **subito sopra** un livello nuovo **con la sua maschera**. Prima di aprire il filtro, clicca nel pannello Livelli quello che vuoi elaborare. Poi, per miscelare:
+
+- clicca la miniatura della maschera e dipingi di **nero** dove vuoi togliere l'effetto, di **bianco** dove lo vuoi, di **grigio** per dosarlo;
+- cambia l'opacità o il metodo di fusione del livello per dosare tutto insieme.
+
+Con una **selezione** attiva la maschera mostra solo quella parte; puoi allargarla dipingendo di bianco. Il livello nuovo diventa quello attivo: per ripartire dalla foto, riclicca prima il suo livello.
+
+Ripetere il filtro sullo stesso livello con altri valori è veloce. Se dipingi sulla maschera della versione rapida mentre la rete lavora, il ritocco resta; se elimini quel livello, il risultato viene scartato.
 
 **Se il livello non arriva**, PhotoCraft è stato aperto dalla sua icona normale: lì c'è solo la versione rapida.
 
@@ -46,8 +55,8 @@ Per dosare l'effetto cambia l'opacità del livello; per riavere un dettaglio, ca
 
 - Lavora su viso e collo, fino a 20 volti per foto. Il viso deve essere largo almeno 100 pixel circa; braccia e corpo non vengono ritoccati.
 - La distinzione tra nei e brufoli si basa su colore e contrasto: può sbagliare. Controlla sempre il risultato.
-- Foto RGB o in scala di grigio, a 8 o 16 bit. Con più livelli il calcolo parte dall'immagine che vedi.
-- Da un'azione o su un oggetto avanzato resta la versione rapida.
+- Foto RGB o in scala di grigio, a 8 o 16 bit. Viene elaborato solo il livello scelto, non l'insieme dei livelli.
+- Da un'azione resta la versione rapida.
 - Mac con processore Intel: il motore AI non esiste, resta la versione rapida. Senza scheda video adatta lavora il processore, più lentamente.
 - Provato su ritratti generati al computer e sugli esempi del modello, non su una raccolta di foto reali.
 
