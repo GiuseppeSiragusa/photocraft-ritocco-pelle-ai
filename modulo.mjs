@@ -32,7 +32,8 @@ export function creaModulo({ pc, scambio, log, avviso }) {
     if (!/^(rgb|gr[ae]y)/i.test(t.mode) || ![8, 16].includes(t.depth)) { avviso('Il ritocco pelle AI lavora su foto RGB o in scala di grigio a 8 o 16 bit: qui resta la versione rapida, sul suo livello.'); return; }
     await esporta(pc, base, 'pelle-entra.tif'); log(`${t.name}: ritocco AI su ${t.width}x${t.height}, ${JSON.stringify(v)}`);
     let errore, decina = 0; for (const tipo of motore ? [motore] : ['webgpu', 'cpu']) {
-      errore = await esegui(tipo, v, q => { if (q >= decina + 10) { decina = q - q % 10; log(`  ${decina}%`); } }); if (!errore) { motore = tipo; break; } log(`Motore ${tipo}: ${errore}`); decina = 0; }
+      errore = await esegui(tipo, v, q => { if (q >= decina + 10) { decina = q - q % 10; log(`  ${decina}%`); } }); if (!errore) { motore = tipo; break; } if (collegamento.finito?.()) break; log(`Motore ${tipo}: ${errore}`); decina = 0; }
+    if (collegamento.finito?.()) { log('PhotoCraft chiuso durante il calcolo: interrotto.'); return; }
     if (errore) { avviso('Il calcolo AI non è riuscito: resta la versione rapida, sul suo livello. ' + errore); return; }
     if (!trovati?.[0]) { avviso('Nessun volto trovato: resta solo la versione rapida, sul suo livello: se non ti serve, eliminalo.'); return; }
     // Si torna alla foto giusta solo quando è quella attiva e nessuna finestra è aperta.

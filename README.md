@@ -61,7 +61,7 @@ node "$HOME\PhotoCraft Plugins\ritocco-pelle-ai\integrazione\sempre.mjs"
 
 Se Windows non trova `node`, al suo posto scrivi `& "$HOME\PhotoCraft Plugins\node\node.exe"`. Poi chiudi e riapri PhotoCraft.
 
-Vale per tutti i plug-in di questa serie. Aggiunge un piccolo assistente all'avvio di Windows e quattro variabili d'ambiente `PHOTOCRAFT_...`, con cui PhotoCraft apre un collegamento raggiungibile solo dal tuo PC (`127.0.0.1`) e protetto da una chiave. Attenzione: un programma che gira con il tuo account potrebbe leggere la chiave e comandare PhotoCraft. Per tornare indietro ripeti il comando aggiungendo `--togli`.
+Vale per tutti i plug-in di questa serie. Aggiunge un piccolo assistente all'avvio di Windows e attiva la preferenza di PhotoCraft che apre ai programmi un collegamento raggiungibile solo dal tuo PC (`127.0.0.1`) e protetto da una chiave. Attenzione: un programma che gira con il tuo account potrebbe leggere la chiave e comandare PhotoCraft. Per tornare indietro ripeti il comando aggiungendo `--togli`.
 
 ## Limiti
 

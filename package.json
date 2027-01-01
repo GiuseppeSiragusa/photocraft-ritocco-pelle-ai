@@ -1,6 +1,6 @@
 {
   "name": "photocraft-ritocco-pelle-ai",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "description": "Plug-in per PhotoCraft: ritocco della pelle con rete neurale, sul proprio computer",
   "type": "module",
